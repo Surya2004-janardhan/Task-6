@@ -2,7 +2,7 @@ require("dotenv").config();
 const amqp = require("amqplib");
 const { v4: uuidv4 } = require("uuid");
 const winston = require("winston");
-const NlpProcessor = require("./nlp_processor");
+const createNlpProcessor = require("./nlp_processor");
 
 const logger = winston.createLogger({
   level: "info",
@@ -14,37 +14,35 @@ const logger = winston.createLogger({
   transports: [new winston.transports.Console()],
 });
 
-class TextProcessorService {
-  constructor() {
-    this.connection = null;
-    this.channel = null;
-    this.nlpProcessor = new NlpProcessor(
-      process.env.NLP_TASK || "sentiment_analysis",
-    );
-  }
+function createTextProcessorService() {
+  let connection = null;
+  let channel = null;
+  const nlpProcessor = createNlpProcessor(
+    process.env.NLP_TASK || "sentiment_analysis",
+  );
 
-  async init() {
+  async function init() {
     try {
-      this.connection = await amqp.connect({
+      connection = await amqp.connect({
         hostname: process.env.RABBITMQ_HOST || "rabbitmq",
         port: process.env.RABBITMQ_PORT || 5672,
         username: process.env.RABBITMQ_USER || "guest",
         password: process.env.RABBITMQ_PASS || "guest",
       });
-      this.channel = await this.connection.createChannel();
+      channel = await connection.createChannel();
 
       // Declare queues
-      await this.channel.assertQueue("text_dead_letter_queue", {
+      await channel.assertQueue("text_dead_letter_queue", {
         durable: true,
       });
-      await this.channel.assertQueue("text_input_queue", {
+      await channel.assertQueue("text_input_queue", {
         durable: true,
         arguments: {
           "x-dead-letter-exchange": "",
           "x-dead-letter-routing-key": "text_dead_letter_queue",
         },
       });
-      await this.channel.assertQueue("text_output_queue", { durable: true });
+      await channel.assertQueue("text_output_queue", { durable: true });
 
       logger.info("TextProcessorService initialized and queues declared.");
     } catch (error) {
@@ -53,14 +51,14 @@ class TextProcessorService {
     }
   }
 
-  async onMessage(msg) {
+  async function onMessage(msg) {
     const body = msg.content.toString();
     let message;
     try {
       message = JSON.parse(body);
     } catch (e) {
       logger.error(`Malformed JSON message: ${body}`);
-      this.channel.nack(msg, false, false);
+      channel.nack(msg, false, false);
       return;
     }
 
@@ -73,20 +71,20 @@ class TextProcessorService {
       }
 
       logger.info(
-        `Processing message ${correlationId} for NLP task: ${this.nlpProcessor.taskType}`,
+        `Processing message ${correlationId} for NLP task: sentiment_analysis`,
       );
 
-      const processedData = await this.nlpProcessor.process(text);
+      const processedData = await nlpProcessor.process(text);
 
       const outputMessage = {
         correlation_id: correlationId,
         original_text: text,
         processed_output: processedData,
-        nlp_task: this.nlpProcessor.taskType,
+        nlp_task: "sentiment_analysis",
         timestamp: new Date().toISOString(),
       };
 
-      this.channel.sendToQueue(
+      channel.sendToQueue(
         "text_output_queue",
         Buffer.from(JSON.stringify(outputMessage)),
         {
@@ -95,23 +93,23 @@ class TextProcessorService {
       );
 
       logger.info(`Message ${correlationId} processed and published.`);
-      this.channel.ack(msg);
+      channel.ack(msg);
     } catch (error) {
       logger.error(
         `Error processing message ${correlationId}: ${error.message}`,
         { error, body },
       );
-      this.channel.nack(msg, false, false); // Send to DLQ
+      channel.nack(msg, false, false); // Send to DLQ
     }
   }
 
-  async startConsuming() {
-    await this.init();
-    this.channel.consume(
+  async function startConsuming() {
+    await init();
+    channel.consume(
       "text_input_queue",
       (msg) => {
         if (msg) {
-          this.onMessage(msg);
+          onMessage(msg);
         }
       },
       { noAck: false },
@@ -122,19 +120,23 @@ class TextProcessorService {
     // Graceful shutdown
     process.on("SIGINT", async () => {
       logger.info("Shutting down gracefully...");
-      await this.channel.close();
-      await this.connection.close();
+      await channel.close();
+      await connection.close();
       process.exit(0);
     });
   }
+
+  return {
+    startConsuming,
+  };
 }
 
 if (require.main === module) {
-  const service = new TextProcessorService();
+  const service = createTextProcessorService();
   service.startConsuming().catch((error) => {
     logger.error("Failed to start service", { error });
     process.exit(1);
   });
 }
 
-module.exports = TextProcessorService;
+module.exports = createTextProcessorService;

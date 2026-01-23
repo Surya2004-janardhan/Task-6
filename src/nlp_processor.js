@@ -11,16 +11,22 @@ const logger = winston.createLogger({
   transports: [new winston.transports.Console()],
 });
 
-class NlpProcessor {
-  constructor(taskType = "sentiment_analysis") {
-    this.taskType = taskType;
-    this.client = new Groq({
-      apiKey: process.env.GROQ_API_KEY,
-    });
-    logger.info(`Initialized NLP Processor for task: ${this.taskType}`);
+function createNlpProcessor(taskType = "sentiment_analysis") {
+  if (
+    !["sentiment_analysis", "summarization", "entity_extraction"].includes(
+      taskType,
+    )
+  ) {
+    throw new Error(`Unsupported NLP task type: ${taskType}`);
   }
 
-  async process(text) {
+  const client = new Groq({
+    apiKey: process.env.GROQ_API_KEY,
+  });
+
+  logger.info(`Initialized NLP Processor for task: ${taskType}`);
+
+  async function process(text) {
     if (!text || typeof text !== "string" || text.trim().length === 0) {
       throw new Error("Invalid text input: must be a non-empty string");
     }
@@ -32,7 +38,7 @@ class NlpProcessor {
 
     try {
       let prompt;
-      switch (this.taskType) {
+      switch (taskType) {
         case "sentiment_analysis":
           prompt = `Analyze the sentiment of the following text. Respond with only: positive, negative, or neutral.\n\nText: ${text}`;
           break;
@@ -42,8 +48,6 @@ class NlpProcessor {
         case "entity_extraction":
           prompt = `Extract named entities from the following text. Respond with a JSON array of objects, each with 'name' and 'type' (e.g., PERSON, ORG, LOC).\n\nText: ${text}`;
           break;
-        default:
-          throw new Error(`Unsupported NLP task: ${this.taskType}`);
       }
 
       const chatCompletion = await this.client.chat.completions.create({
@@ -58,7 +62,7 @@ class NlpProcessor {
       }
 
       let processedData;
-      switch (this.taskType) {
+      switch (taskType) {
         case "sentiment_analysis":
           const sentiment = response.toLowerCase();
           if (!["positive", "negative", "neutral"].includes(sentiment)) {
@@ -79,13 +83,17 @@ class NlpProcessor {
           break;
       }
 
-      logger.info(`Processed text with task ${this.taskType}`);
+      logger.info(`Processed text with task ${taskType}`);
       return processedData;
     } catch (error) {
       logger.error(`Error processing text: ${error.message}`, { error });
       throw error;
     }
   }
+
+  return {
+    process,
+  };
 }
 
-module.exports = NlpProcessor;
+module.exports = createNlpProcessor;
