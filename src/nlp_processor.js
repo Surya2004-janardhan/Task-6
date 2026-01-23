@@ -52,7 +52,7 @@ function createNlpProcessor(taskType = "sentiment_analysis", apiKey) {
 
       const chatCompletion = await client.chat.completions.create({
         messages: [{ role: "user", content: prompt }],
-        model: "mixtral-8x7b-32768", // Updated model
+        model: "openai/gpt-oss-20b", // Updated model
         temperature: 0.1,
       });
 

@@ -89,6 +89,12 @@ function createTextProcessorService() {
         timestamp: new Date().toISOString(),
       };
 
+      logger.info(`Publishing processed result to output queue`, {
+        correlation_id: correlationId,
+        processed_output: processedData,
+        nlp_task: "sentiment_analysis"
+      });
+
       channel.sendToQueue(
         "text_output_queue",
         Buffer.from(JSON.stringify(outputMessage)),
