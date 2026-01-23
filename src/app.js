@@ -17,9 +17,7 @@ const logger = winston.createLogger({
 function createTextProcessorService() {
   let connection = null;
   let channel = null;
-  const nlpProcessor = createNlpProcessor(
-    process.env.NLP_TASK || "sentiment_analysis",
-  );
+  let nlpProcessor = null;
 
   async function init() {
     try {
@@ -44,9 +42,16 @@ function createTextProcessorService() {
       });
       await channel.assertQueue("text_output_queue", { durable: true });
 
+      nlpProcessor = createNlpProcessor(
+        process.env.NLP_TASK || "sentiment_analysis",
+        process.env.GROQ_API_KEY,
+      );
+
       logger.info("TextProcessorService initialized and queues declared.");
     } catch (error) {
-      logger.error("Failed to initialize TextProcessorService", { error });
+      logger.error("Failed to initialize TextProcessorService", {
+        error: error.message,
+      });
       throw error;
     }
   }
@@ -134,7 +139,7 @@ function createTextProcessorService() {
 if (require.main === module) {
   const service = createTextProcessorService();
   service.startConsuming().catch((error) => {
-    logger.error("Failed to start service", { error });
+    logger.error("Failed to start service", { error: error.message });
     process.exit(1);
   });
 }

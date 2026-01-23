@@ -11,7 +11,7 @@ const logger = winston.createLogger({
   transports: [new winston.transports.Console()],
 });
 
-function createNlpProcessor(taskType = "sentiment_analysis") {
+function createNlpProcessor(taskType = "sentiment_analysis", apiKey) {
   if (
     !["sentiment_analysis", "summarization", "entity_extraction"].includes(
       taskType,
@@ -21,7 +21,7 @@ function createNlpProcessor(taskType = "sentiment_analysis") {
   }
 
   const client = new Groq({
-    apiKey: process.env.GROQ_API_KEY,
+    apiKey: apiKey,
   });
 
   logger.info(`Initialized NLP Processor for task: ${taskType}`);
@@ -50,9 +50,9 @@ function createNlpProcessor(taskType = "sentiment_analysis") {
           break;
       }
 
-      const chatCompletion = await this.client.chat.completions.create({
+      const chatCompletion = await client.chat.completions.create({
         messages: [{ role: "user", content: prompt }],
-        model: "llama3-8b-8192", // Free tier model
+        model: "mixtral-8x7b-32768", // Updated model
         temperature: 0.1,
       });
 

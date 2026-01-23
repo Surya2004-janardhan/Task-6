@@ -32,7 +32,7 @@ describe("NlpProcessor", () => {
 
   describe("sentiment_analysis", () => {
     beforeEach(() => {
-      processor = createNlpProcessor("sentiment_analysis");
+      processor = createNlpProcessor("sentiment_analysis", "test-api-key");
     });
 
     it("should process positive sentiment", async () => {
@@ -63,7 +63,7 @@ describe("NlpProcessor", () => {
 
   describe("summarization", () => {
     beforeEach(() => {
-      processor = createNlpProcessor("summarization");
+      processor = createNlpProcessor("summarization", "test-api-key");
     });
 
     it("should summarize text", async () => {
@@ -78,7 +78,7 @@ describe("NlpProcessor", () => {
 
   describe("entity_extraction", () => {
     beforeEach(() => {
-      processor = createNlpProcessor("entity_extraction");
+      processor = createNlpProcessor("entity_extraction", "test-api-key");
     });
 
     it("should extract entities", async () => {
@@ -104,7 +104,7 @@ describe("NlpProcessor", () => {
   });
 
   it("should throw error for unsupported task", () => {
-    expect(() => createNlpProcessor("unsupported")).toThrow(
+    expect(() => createNlpProcessor("unsupported", "test-api-key")).toThrow(
       "Unsupported NLP task type: unsupported",
     );
   });

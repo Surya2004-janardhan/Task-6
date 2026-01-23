@@ -12,7 +12,13 @@ async function sendMessages() {
     });
     const channel = await connection.createChannel();
 
-    await channel.assertQueue("text_input_queue", { durable: true });
+    await channel.assertQueue("text_input_queue", {
+      durable: true,
+      arguments: {
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "text_dead_letter_queue",
+      },
+    });
 
     const testMessages = [
       {
