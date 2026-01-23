@@ -1,15 +1,353 @@
-Build an asynchronous, event-driven backend service that processes text input using AI models. 
-The service will consume text events from a RabbitMQ queue, apply a natural language processing (NLP) task (e.g., sentiment analysis, summarization, or entity extraction)
- using either a local ML model or an external AI API (such as OpenAI or Hugging Face), 
- and then publish the processing results to another RabbitMQ queue. You will learn to design and implement
-  an event-driven architecture, integrate message queues (specifically RabbitMQ) for reliable asynchronous communication,
-   and build scalable backend services. This task will deepen your understanding of decoupled microservices communication patterns
-    and provide practical experience in orchestrating AI-powered workflows in a production-like environment. 
-    Mastery of these concepts is crucial for building resilient and high-performance systems in modern cloud environments.
+Objective
+Build an asynchronous, event-driven backend service that processes text input using AI models. The service will consume text events from a RabbitMQ queue, apply a natural language processing (NLP) task (e.g., sentiment analysis, summarization, or entity extraction) using either a local ML model or an external AI API (such as OpenAI or Hugging Face), and then publish the processing results to another RabbitMQ queue. You will learn to design and implement an event-driven architecture, integrate message queues (specifically RabbitMQ) for reliable asynchronous communication, and build scalable backend services. This task will deepen your understanding of decoupled microservices communication patterns and provide practical experience in orchestrating AI-powered workflows in a production-like environment. Mastery of these concepts is crucial for building resilient and high-performance systems in modern cloud environments.
 
 Core Requirements
-The text-processor application service must successfully connect to the RabbitMQ broker and report its status via logs or
- health checks.2. The application must define and create two durable RabbitMQ queues: text_input_queue for incoming messages
-  and text_output_queue for processed results.3. The application must define and create a text_dead_letter_queue for messages
-   that fail processing.4. The application must consume messages from text_input_queue using a long-running worker process.5
-   . Each consumed message from text_input_queue must be acknowledged (ack) upon successful processing.6. Malformed or invalid messages from text_input_queue must be negatively acknowledged (nack) and routed to text_dead_letter_queue.7. For each valid input message, the service must perform an NLP task (e.g., sentiment analysis, summarization, or keyword extraction). The specific task should be configurable (e.g., via environment variable).8. The processed result (including original message content, processed output, and any relevant metadata) must be published to text_output_queue.9. The published result message to text_output_queue must include a correlation_id header, matching the correlation_id from the input message (if present). If no correlation_id is present in the input, a new unique ID should be generated.10. The service must log information about message consumption, processing, and publishing, including any errors.11. The service must be containerized using a Dockerfile.12. A docker-compose.yml file must be provided to orchestrate the RabbitMQ service and the text-processor application service.13. The docker-compose.yml must include health checks for both RabbitMQ and the text-processor service, ensuring services are ready before interaction.14. An example Python/Node.js script (producer.py/producer.js) must be provided to demonstrate publishing messages to text_input_queue.15. Unit tests must cover the core NLP processing logic (e.g., the function that performs sentiment analysis or calls the AI API).16. Integration tests must verify the end-to-end message flow: producing a message to text_input_queue, consuming it, processing it, and publishing to text_output_queue.17. The README.md must clearly document how to set up, run, and test the system using docker-compose.18. The application must use environment variables for RabbitMQ connection details (host, port, username, password) and NLP API keys (if applicable).19. An .env.example file must be provided, documenting all required environment variables.20. The service must handle potential failures of the external AI API (if used) gracefully, logging errors and not crashing.21. The processing logic should be able to differentiate between valid and invalid text input for the chosen NLP task (e.g., empty string, excessively long text) and handle them appropriately.22. The application should have a mechanism to gracefully shut down, ensuring currently processing messages are completed.23. The chosen NLP task (sentiment analysis, summarization, or keyword extraction) should demonstrate meaningful and consistent output based on the input text.24. If using an external API (e.g., OpenAI, Hugging Face Inference API), proper API key management (environment variables) and consideration for rate limiting/retry strategies should be evident.25. If using a local model, ensure necessary model weights or assets are handled within the Docker image or mounted correctly for access.26. The text_output_queue messages should include a timestamp of when the processing was completed.27. The docker-compose.yml should expose necessary ports for RabbitMQ (e.g., 5672 for AMQP, 15672 for management UI).
+The text-processor application service must successfully connect to the RabbitMQ broker and report its status via logs or health checks.2. The application must define and create two durable RabbitMQ queues: text_input_queue for incoming messages and text_output_queue for processed results.3. The application must define and create a text_dead_letter_queue for messages that fail processing.4. The application must consume messages from text_input_queue using a long-running worker process.5. Each consumed message from text_input_queue must be acknowledged (ack) upon successful processing.6. Malformed or invalid messages from text_input_queue must be negatively acknowledged (nack) and routed to text_dead_letter_queue.7. For each valid input message, the service must perform an NLP task (e.g., sentiment analysis, summarization, or keyword extraction). The specific task should be configurable (e.g., via environment variable).8. The processed result (including original message content, processed output, and any relevant metadata) must be published to text_output_queue.9. The published result message to text_output_queue must include a correlation_id header, matching the correlation_id from the input message (if present). If no correlation_id is present in the input, a new unique ID should be generated.10. The service must log information about message consumption, processing, and publishing, including any errors.11. The service must be containerized using a Dockerfile.12. A docker-compose.yml file must be provided to orchestrate the RabbitMQ service and the text-processor application service.13. The docker-compose.yml must include health checks for both RabbitMQ and the text-processor service, ensuring services are ready before interaction.14. An example Python/Node.js script (producer.py/producer.js) must be provided to demonstrate publishing messages to text_input_queue.15. Unit tests must cover the core NLP processing logic (e.g., the function that performs sentiment analysis or calls the AI API).16. Integration tests must verify the end-to-end message flow: producing a message to text_input_queue, consuming it, processing it, and publishing to text_output_queue.17. The README.md must clearly document how to set up, run, and test the system using docker-compose.18. The application must use environment variables for RabbitMQ connection details (host, port, username, password) and NLP API keys (if applicable).19. An .env.example file must be provided, documenting all required environment variables.20. The service must handle potential failures of the external AI API (if used) gracefully, logging errors and not crashing.21. The processing logic should be able to differentiate between valid and invalid text input for the chosen NLP task (e.g., empty string, excessively long text) and handle them appropriately.22. The application should have a mechanism to gracefully shut down, ensuring currently processing messages are completed.23. The chosen NLP task (sentiment analysis, summarization, or keyword extraction) should demonstrate meaningful and consistent output based on the input text.24. If using an external API (e.g., OpenAI, Hugging Face Inference API), proper API key management (environment variables) and consideration for rate limiting/retry strategies should be evident.25. If using a local model, ensure necessary model weights or assets are handled within the Docker image or mounted correctly for access.26. The text_output_queue messages should include a timestamp of when the processing was completed.27. The docker-compose.yml should expose necessary ports for RabbitMQ (e.g., 5672 for AMQP, 15672 for management UI).
+Description
+Background
+Modern applications often require processing large volumes of data asynchronously, especially when integrating with computationally intensive services like AI models. Direct synchronous calls can lead to unresponsive user interfaces, timeouts, and system bottlenecks. Event-driven architectures, powered by message queues, provide a robust solution for decoupling services, handling peak loads, and ensuring reliable data processing.
+
+This task challenges you to build a core component of such an architecture: an AI text processing service. Imagine a system where users upload documents or generate text, and this text needs to be analyzed for sentiment, summarized, or have key entities extracted without blocking the user's immediate interaction. Your service will act as a dedicated worker, picking up these tasks from a queue, performing the AI analysis, and then publishing the results for other services to consume. This project will demonstrate your ability to design scalable, resilient, and intelligent backend systems.
+
+Implementation Guidelines
+Backend Architecture
+The core of this task is a single backend service responsible for AI text processing. This service should be designed as a consumer of messages from one RabbitMQ queue and a producer of messages to another. It should be stateless between individual message processing events to facilitate horizontal scaling.
+
+Asynchronous Processing with Message Queues
+Leverage RabbitMQ for inter-service communication. Understand the concepts of exchanges, queues, bindings, and message acknowledgment (ack/nack). Implement robust message handling to prevent message loss and ensure processing guarantees. Utilize a dead-letter queue for failed messages.
+
+AI Model Integration
+You have the flexibility to choose your NLP task (sentiment analysis, summarization, or entity extraction) and the method of AI integration. You can either:
+
+Integrate with an external AI API (e.g., OpenAI API, Hugging Face Inference API, Gemini API). This will require careful handling of API keys and potential rate limits.
+Use a local open-source ML model (e.g., a pre-trained model from Hugging Face transformers library) for the NLP task. This approach will involve packaging the model with your service or ensuring its availability within the container.
+Error Handling and Resilience
+Implement comprehensive error handling. The service must gracefully manage issues such as malformed input, failed AI API calls, or connection problems with RabbitMQ. Use structured logging to provide visibility into the service's operation and error states. Implement retries for transient failures where appropriate (e.g., RabbitMQ connection, external API calls).
+
+Containerization
+The entire solution, including the RabbitMQ broker and your AI processing service, must be containerized using Docker. This ensures portability and simplifies deployment. Your docker-compose.yml should define both services and their interdependencies.
+
+Testing
+Develop both unit tests for critical business logic (like the NLP processing function) and integration tests for the message flow through RabbitMQ. This demonstrates adherence to quality standards and verifies the system's core functionality.
+
+Implementation Details
+Project Structure
+The project should follow a clear, modular structure. A suggested layout:
+
+.
+├── src/
+│   ├── app.py           # Main application logic (consumer, processor, producer)
+│   ├── nlp_processor.py # Encapsulates NLP logic
+│   └── producer.py      # Example script to send messages to input queue
+├── tests/
+│   ├── unit/            # Unit tests for nlp_processor.py
+│   └── integration/     # Integration tests for message flow
+├── Dockerfile           # For the text-processor service
+├── docker-compose.yml   # Orchestrates services
+├── .env.example         # Example environment variables
+└── README.md            # Project documentation
+Docker Setup
+Your docker-compose.yml file should define at least two services: rabbitmq and text-processor. The rabbitmq service should use an official RabbitMQ image (e.g., rabbitmq:3-management-alpine). The text-processor service should build from your Dockerfile and depend on rabbitmq.
+
+docker-compose.yml snippet:
+
+version: '3.8'
+services:
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    hostname: rabbitmq
+    ports:
+      - "5672:5672" # AMQP port
+      - "15672:15672" # Management UI
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_port_connectivity"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - app-network
+
+  text-processor:
+    build: .
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: guest
+      RABBITMQ_PASS: guest
+      NLP_TASK: sentiment_analysis # or summarization, entity_extraction
+      OPENAI_API_KEY: ${OPENAI_API_KEY} # if using OpenAI
+      HUGGINGFACE_API_TOKEN: ${HUGGINGFACE_API_TOKEN} # if using Hugging Face
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD-SHELL", "python -c 'import pika; connection = pika.BlockingConnection(pika.ConnectionParameters("rabbitmq")); connection.close(); print("Connected to RabbitMQ")' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  app-network:
+    driver: bridge
+RabbitMQ Queues
+The text-processor service, upon startup, must declare the following durable queues:
+
+text_input_queue: For incoming raw text messages.
+text_output_queue: For processed AI results.
+text_dead_letter_queue: For messages that failed processing or were malformed. This queue should be configured as a dead-letter queue for text_input_queue (refer to RabbitMQ documentation on DLQs).
+Message Structure
+Messages should be JSON encoded. Input Message (to text_input_queue):
+
+{
+  "correlation_id": "unique-message-id-123", // Optional, but if present must be propagated
+  "text": "This is a sample text for AI processing.",
+  "language": "en" // Optional
+}
+Output Message (to text_output_queue):
+
+{
+  "correlation_id": "unique-message-id-123",
+  "original_text": "This is a sample text for AI processing.",
+  "processed_output": {
+    "sentiment": "positive",
+    "score": 0.92
+    // or "summary": "..."
+    // or "entities": [...]
+  },
+  "nlp_task": "sentiment_analysis",
+  "timestamp": "2023-10-27T10:00:00Z"
+}
+Core Application Logic (app.py / app.js)
+The app.py (or app.js) should contain the main loop for consuming messages. It should instantiate an NlpProcessor (see below) to handle the AI logic.
+
+Python Example app.py (pseudocode):
+
+import pika
+import os
+import json
+import logging
+from nlp_processor import NlpProcessor
+from datetime import datetime
+import uuid
+
+# ... configure logging ...
+
+class TextProcessorService:
+    def __init__(self):
+        self.connection = pika.BlockingConnection(pika.ConnectionParameters(
+            host=os.getenv('RABBITMQ_HOST', 'rabbitmq'),
+            port=int(os.getenv('RABBITMQ_PORT', 5672)),
+            credentials=pika.PlainCredentials(os.getenv('RABBITMQ_USER', 'guest'), os.getenv('RABBITMQ_PASS', 'guest'))
+        ))
+        self.channel = self.connection.channel()
+        # Declare queues, including dead-lettering for input_queue
+        self.channel.queue_declare(queue='text_dead_letter_queue', durable=True)
+        self.channel.queue_declare(queue='text_input_queue', durable=True, arguments={'x-dead-letter-exchange': '', 'x-dead-letter-routing-key': 'text_dead_letter_queue'})
+        self.channel.queue_declare(queue='text_output_queue', durable=True)
+
+        self.nlp_processor = NlpProcessor(os.getenv('NLP_TASK', 'sentiment_analysis'))
+        logging.info("TextProcessorService initialized.")
+
+    def on_message(self, ch, method, properties, body):
+        try:
+            message = json.loads(body)
+            correlation_id = message.get("correlation_id", str(uuid.uuid4()))
+            text = message.get("text")
+            if not text or not isinstance(text, str):
+                raise ValueError("Message body must contain a 'text' string.")
+
+            logging.info(f"Processing message {correlation_id} for NLP task: {self.nlp_processor.task_type}")
+            processed_data = self.nlp_processor.process(text)
+
+            output_message = {
+                "correlation_id": correlation_id,
+                "original_text": text,
+                "processed_output": processed_data,
+                "nlp_task": self.nlp_processor.task_type,
+                "timestamp": datetime.now().isoformat()
+            }
+            self.channel.basic_publish(
+                exchange='',
+                routing_key='text_output_queue',
+                body=json.dumps(output_message)
+            )
+            logging.info(f"Message {correlation_id} processed and published.")
+            ch.basic_ack(method.delivery_tag)
+        except json.JSONDecodeError:
+            logging.error(f"Malformed JSON message received: {body.decode()}")
+            ch.basic_nack(method.delivery_tag, requeue=False) # Send to DLQ
+        except ValueError as e:
+            logging.error(f"Invalid message content: {e} - {body.decode()}")
+            ch.basic_nack(method.delivery_tag, requeue=False) # Send to DLQ
+        except Exception as e:
+            logging.error(f"Error processing message: {e}", exc_info=True)
+            ch.basic_nack(method.delivery_tag, requeue=False) # Send to DLQ
+            # Potentially implement retry logic here if it's a transient error
+
+    def start_consuming(self):
+        self.channel.basic_consume(queue='text_input_queue', on_message_callback=self.on_message)
+        logging.info('Waiting for messages. To exit press CTRL+C')
+        self.channel.start_consuming()
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+    service = TextProcessorService()
+    service.start_consuming()
+NLP Processor (nlp_processor.py)
+This module should contain the actual AI logic.
+
+Python Example nlp_processor.py (pseudocode):
+
+import os
+# from transformers import pipeline # if using Hugging Face local models
+# from openai import OpenAI # if using OpenAI API
+import logging
+
+class NlpProcessor:
+    def __init__(self, task_type="sentiment_analysis"):
+        self.task_type = task_type
+        if self.task_type == "sentiment_analysis":
+            # Example local model (requires 'transformers' library and model download)
+            # self.model = pipeline("sentiment-analysis", model="distilbert-base-uncased-finetuned-sst-2-english")
+            logging.info("Initialized for sentiment analysis.")
+        elif self.task_type == "summarization":
+            # Example OpenAI API client
+            # self.client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+            logging.info("Initialized for summarization.")
+        elif self.task_type == "entity_extraction":
+            logging.info("Initialized for entity extraction.")
+        else:
+            raise ValueError(f"Unsupported NLP task type: {task_type}")
+
+    def process(self, text: str):
+        if self.task_type == "sentiment_analysis":
+            # Placeholder for actual processing:
+            # result = self.model(text)[0]
+            # return {"label": result['label'], "score": result['score']}
+            return {"label": "neutral", "score": 0.5, "explanation": "Placeholder sentiment for demonstration."}
+        elif self.task_type == "summarization":
+            # Placeholder for actual processing:
+            # response = self.client.chat.completions.create(model="gpt-3.5-turbo", messages=[{"role": "user", "content": f"Summarize the following text: {text}"}])
+            # return {"summary": response.choices[0].message.content}
+            return {"summary": "This is a placeholder summary of the input text.", "length": len(text)//2}
+        elif self.task_type == "entity_extraction":
+            # Placeholder for actual processing:
+            # Implement entity extraction logic using SpaCy or similar
+            return {"entities": [{"name": "Example Entity", "type": "GENERIC"}]}
+        else:
+            return {"error": "Unsupported NLP task type"}
+Producer Example (src/producer.py)
+A simple script to demonstrate sending messages to the text_input_queue.
+
+Python Example src/producer.py (pseudocode):
+
+import pika
+import json
+import uuid
+import os
+import time
+
+connection = pika.BlockingConnection(pika.ConnectionParameters(
+    host=os.getenv('RABBITMQ_HOST', 'localhost'), # Use localhost for direct script execution, or 'rabbitmq' if running inside docker-compose for tests
+    port=int(os.getenv('RABBITMQ_PORT', 5672)),
+    credentials=pika.PlainCredentials(os.getenv('RABBITMQ_USER', 'guest'), os.getenv('RABBITMQ_PASS', 'guest'))
+))
+channel = connection.channel()
+
+channel.queue_declare(queue='text_input_queue', durable=True)
+
+test_messages = [
+    {"correlation_id": str(uuid.uuid4()), "text": "I love this product, it's amazing and highly recommended!", "language": "en"},
+    {"correlation_id": str(uuid.uuid4()), "text": "This is an utterly disappointing experience, everything went wrong and I regret my purchase.", "language": "en"},
+    {"correlation_id": str(uuid.uuid4()), "text": "Neutral statement about a neutral topic, providing no strong positive or negative feelings.", "language": "en"},
+    {"correlation_id": str(uuid.uuid4()), "text": ""}, # Empty text, should go to DLQ
+    {"correlation_id": str(uuid.uuid4()), "not_text_field": "This is invalid JSON format for the 'text' field."} # Invalid format, should go to DLQ
+]
+
+for msg in test_messages:
+    channel.basic_publish(
+        exchange='',
+        routing_key='text_input_queue',
+        body=json.dumps(msg)
+    )
+    print(f"Sent message: {msg.get('correlation_id', 'N/A')}")
+    time.sleep(0.5) # Small delay to see individual messages
+
+connection.close()
+Testing Structure
+Unit Tests (tests/unit/test_nlp_processor.py): Test NlpProcessor methods in isolation with mock AI models/APIs to ensure processing logic is sound.
+Integration Tests (tests/integration/test_message_flow.py):
+Start docker-compose stack (RabbitMQ and text-processor).
+Use a pika client to publish messages to text_input_queue.
+Use another pika client to consume messages from text_output_queue and text_dead_letter_queue to verify successful processing and error handling.
+Assert on the content and structure of processed messages, ensuring correlation_id propagation and correct NLP output.
+Ensure proper cleanup (stop docker-compose).
+Testing Command for Automated Evaluation: The automated system will execute docker-compose up --build -d --wait && docker-compose exec text-processor python -m pytest tests/integration/ after waiting for health checks.
+
+Environment Variables (.env.example)
+RABBITMQ_HOST=rabbitmq
+RABBITMQ_PORT=5672
+RABBITMQ_USER=guest
+RABBITMQ_PASS=guest
+NLP_TASK=sentiment_analysis # Options: sentiment_analysis, summarization, entity_extraction
+OPENAI_API_KEY=your_openai_api_key_here # Required if NLP_TASK uses OpenAI
+HUGGINGFACE_API_TOKEN=your_huggingface_api_token_here # Required if NLP_TASK uses Hugging Face
+Submission Instructions
+To submit your solution, please provide the following artifacts in a public GitHub repository:
+
+Application Code: All source code for your text-processor service, including src/ directory with app.py, nlp_processor.py, and producer.py.
+README.md (MANDATORY): A comprehensive README.md file located at the root of your repository. This file must include:
+A clear description of your service and the chosen NLP task.
+Detailed setup instructions (how to clone, build, and run using docker-compose).
+Instructions on how to use the producer.py script to send test messages.
+Explanation of the message flow and RabbitMQ queue configuration.
+A brief overview of your design decisions and error handling strategy.
+Instructions on how to run your unit and integration tests.
+Screenshots (optional, but encouraged) showing RabbitMQ management UI (if used) and log outputs.
+docker-compose.yml (MANDATORY): The Docker Compose file at the root.
+Dockerfile (MANDATORY): The Dockerfile(s) used to build your application image(s).
+.env.example (MANDATORY): An example environment file documenting all required environment variables.
+Tests Directory (MANDATORY): The tests/ directory containing all unit and integration tests.
+Ensure your repository is publicly accessible and contains all necessary files for a one-command setup and evaluation (docker-compose up --build -d).
+
+Evaluation Overview
+Your submission will be thoroughly evaluated based on several key criteria to ensure it meets production-ready standards. We will run automated tests to verify the core functionality of your event-driven AI processing service, specifically checking message consumption, AI processing logic, proper message publishing to the output queue, and correct handling of errors and dead-lettering.
+
+Beyond automated checks, your code will undergo automated code analysis to assess its quality, adherence to best practices, error handling robustness, security considerations, and overall architectural design. Expert reviewers will also manually examine your README.md for clarity, completeness, and the thoroughness of your documentation, as well as your design decisions and problem-solving approach as described in your submission questionnaire.
+
+Common Mistakes To Avoid
+Forgetting to implement proper message acknowledgment (ack/nack), leading to messages being re-processed indefinitely.
+Not handling malformed input messages gracefully; they should be moved to a dead-letter queue, not crash the service.
+Hardcoding credentials or API keys directly in the code instead of using environment variables.
+Lack of clear and descriptive logging, making debugging difficult.
+Not providing a fully functional docker-compose.yml that allows for a one-command setup (docker-compose up).
+Inadequate unit or integration test coverage, especially for the message flow and NLP logic.
+Missing or incomplete README.md documentation, making it hard to understand and run the project.
+Not propagating correlation_id through the message flow, hindering traceability.
+Failing to set up durable queues in RabbitMQ, leading to message loss on broker restart.
+FAQ
+Q: Can I use a different message queue than RabbitMQ (e.g., Kafka)?
+A: While RabbitMQ is explicitly mentioned, if you have strong prior experience with another message queue like Kafka and can demonstrate equivalent mastery of its features (e.g., consumer groups, topic partitioning), you may use it. However, the focus on message queue integration remains key.
+Q: Do I need a full-fledged API for the NLP processing service?
+A: No, this task is focused on the asynchronous event-driven backend service. A RESTful API for direct interaction is not required. The service will primarily communicate via RabbitMQ.
+Q: Which NLP task should I choose?
+A: You can choose any of the suggested tasks (sentiment analysis, summarization, entity extraction) based on your interest and resource availability. The goal is to demonstrate AI integration within an event-driven flow, not to build the most complex NLP model.
+Q: How do I test the text_dead_letter_queue functionality?
+A: You should specifically craft malformed or invalid messages in your producer.py script that your service is designed to reject and route to the text_dead_letter_queue. Your integration tests should then verify that these messages appear in the DLQ.
+Q: Should I include the AI model weights in the Docker image?
+A: If using a local model (e.g., Hugging Face transformers), you should consider how to efficiently make the model available. Packaging it within the Docker image is one approach, but consider multi-stage builds to keep the final image size manageable. Alternatively, download the model at runtime or mount it as a volume, documenting your choice.
+Q: What if I don't have API keys for external AI services?
+A: You can either use open-source local models (e.g., from Hugging Face) or implement mock AI responses in your nlp_processor.py for testing purposes, clearly indicating this in your README.md. However, using a real API demonstrates production readiness better.
+Q: How can I monitor the RabbitMQ queues?
+A: The rabbitmq:3-management-alpine Docker image includes a web-based management UI, usually accessible at http://localhost:15672 (if port 15672 is mapped in docker-compose.yml) with default guest/guest credentials. This UI helps visualize queues, messages, and connections.
+Q: How complex should the NLP logic be?
+A: The NLP logic should be functional and demonstrate a clear understanding of the chosen task. Deep optimization or advanced model training is not the primary focus; rather, the integration within the event-driven system is. A pre-trained model or a simple API call is sufficient.
+
+
+Evaluation Overview
+Your submission will be thoroughly evaluated based on several key criteria to ensure it meets production-ready standards. We will run automated tests to verify the core functionality of your event-driven AI processing service, specifically checking message consumption, AI processing logic, proper message publishing to the output queue, and correct handling of errors and dead-lettering. Beyond automated checks, your code will undergo automated code analysis to assess its quality, adherence to best practices, error handling robustness, security considerations, and overall architectural design. Expert reviewers will also manually examine your README.md for clarity, completeness, and the thoroughness of your documentation, as well as your design decisions and problem-solving approach as described in your submission questionnaire.
