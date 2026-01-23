@@ -19,7 +19,13 @@
   "devDependencies": {
     "jest": "^29.7.0"
   },
-  "keywords": ["rabbitmq", "ai", "nlp", "nodejs", "event-driven"],
+  "keywords": [
+    "rabbitmq",
+    "ai",
+    "nlp",
+    "nodejs",
+    "event-driven"
+  ],
   "author": "",
   "license": "ISC"
 }

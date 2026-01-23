@@ -1,4 +1,4 @@
-version: '3.8'
+version: "3.8"
 services:
   rabbitmq:
     image: rabbitmq:3-management-alpine
@@ -32,7 +32,11 @@ services:
     networks:
       - app-network
     healthcheck:
-      test: ["CMD-SHELL", "node -e \"const amqp = require('amqplib'); amqp.connect('amqp://guest:guest@rabbitmq:5672').then(conn => { conn.close(); console.log('Connected to RabbitMQ'); process.exit(0); }).catch(() => process.exit(1));\""]
+      test:
+        [
+          "CMD-SHELL",
+          'node -e "const amqp = require(''amqplib''); amqp.connect(''amqp://guest:guest@rabbitmq:5672'').then(conn => { conn.close(); console.log(''Connected to RabbitMQ''); process.exit(0); }).catch(() => process.exit(1));"',
+        ]
       interval: 10s
       timeout: 5s
       retries: 5
